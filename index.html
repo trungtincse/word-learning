@@ -41,6 +41,24 @@ input:not([type=radio]):not([type=file]),select{width:100%;padding:8px 11px;bord
 .word .sep{color:var(--mute);font-weight:300;padding:0 3px}
 .red{color:var(--c-red)}.orange{color:var(--c-orange)}.green{color:var(--c-green)}
 .blue{color:var(--c-blue)}.purple{color:var(--c-purple)}.pink{color:var(--c-pink)}
+/* One colour per word class, the same in light and dark mode. */
+.p-noun{--pos:#2e7d32;--on-pos:#fff}
+.p-verb{--pos:#1565c0;--on-pos:#fff}
+.p-adjective{--pos:#fdd835;--on-pos:#1a1a1a}
+.p-adverb{--pos:#fb8c00;--on-pos:#1a1a1a}
+.p-pronoun{--pos:#7b1fa2;--on-pos:#fff}
+.p-preposition{--pos:#c0c0c0;--on-pos:#1a1a1a}
+.p-conjunction{--pos:#4dd0e1;--on-pos:#1a1a1a}
+.p-determiner{--pos:#6d4c41;--on-pos:#fff}
+.p-interjection{--pos:#c62828;--on-pos:#fff}
+.p-phrase{--pos:#f48fb1;--on-pos:#1a1a1a}
+.pos{display:flex;flex-wrap:wrap;gap:5px}
+.pos span{background:var(--pos);color:var(--on-pos);border-radius:5px;padding:1px 9px;font-size:14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:4px 11px;font-size:14px}
+.chips button::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--pos);margin-right:6px}
+.chips button[aria-pressed=true]{background:var(--pos);border-color:var(--pos);color:var(--on-pos);font-weight:600}
+.chips button[aria-pressed=true]::before{content:"✓";width:auto;height:auto;background:none}
 .parts{display:flex;flex-wrap:wrap;gap:6px}
 .part{border:1px solid var(--line);border-radius:6px;padding:2px 9px;font-size:14px}
 .part.root{border-color:var(--accent);border-width:2px}
@@ -91,7 +109,7 @@ legend{font-size:14px;font-weight:600;padding:0 5px}
 </header>
 <main>
   <section id="v-cards">
-    <div class="row"><input id="search" type="search" placeholder="Tìm từ hoặc nghĩa" aria-label="Tìm từ hoặc nghĩa"><span class="mute small" id="count"></span><span class="spacer"></span><button class="primary" id="add">Thêm từ</button></div>
+    <div class="row"><input id="search" type="search" placeholder="Tìm từ, nghĩa, noun, verb…" aria-label="Tìm từ, nghĩa, từ loại"><span class="mute small" id="count"></span><span class="spacer"></span><button class="primary" id="add">Thêm từ</button></div>
     <div id="grid"></div>
     <div id="empty" class="empty"></div>
   </section>
@@ -102,7 +120,7 @@ legend{font-size:14px;font-weight:600;padding:0 5px}
 <form id="form" autocomplete="off">
   <h2 id="dlg-title"></h2>
   <label class="f">Từ vựng<input id="f-word" required maxlength="60" spellcheck="false" autocapitalize="off" placeholder="unbelievable"></label>
-  <div class="row" style="margin-bottom:14px"><button type="button" id="ai-fill">AI điền giúp</button><select id="ai-accent" aria-label="Giọng IPA" style="width:auto"><option value="us">IPA Anh Mỹ</option><option value="uk">IPA Anh Anh</option></select><span class="mute small" id="ai-status" role="status">Điền IPA, nghĩa, câu ví dụ, từ gốc và tô chữ dễ sai.</span></div>
+  <div class="row" style="margin-bottom:14px"><button type="button" id="ai-fill">AI điền giúp</button><select id="ai-accent" aria-label="Giọng IPA" style="width:auto"><option value="us">IPA Anh Mỹ</option><option value="uk">IPA Anh Anh</option></select><span class="mute small" id="ai-status" role="status">Điền IPA, từ loại, nghĩa, câu ví dụ, từ gốc và tô chữ dễ sai.</span></div>
   <fieldset id="fs" hidden>
     <legend>Tô màu và tách từ</legend>
     <div class="row" id="swatches"></div>
@@ -112,6 +130,7 @@ legend{font-size:14px;font-weight:600;padding:0 5px}
   </fieldset>
   <label class="f" style="margin-bottom:0">IPA<input id="f-ipa" class="ipa" spellcheck="false" maxlength="100" placeholder="ˌʌnbɪˈliːvəbəl"></label>
   <div class="keys" id="keys-edit"></div>
+  <fieldset><legend>Từ loại</legend><div class="chips" id="pos"></div></fieldset>
   <div class="two">
     <label class="f">Nghĩa<input id="f-meaning" maxlength="200" placeholder="không thể tin được"></label>
     <label class="f">Câu ví dụ<input id="f-example" maxlength="300" placeholder="The view was unbelievable."></label>
@@ -126,6 +145,7 @@ legend{font-size:14px;font-weight:600;padding:0 5px}
 const KEY='spelling-cards-v1', DAY=864e5, WAIT=[0,1,3,7,14,30];
 const COLORS={red:'Đỏ',orange:'Cam',green:'Xanh lá',blue:'Xanh dương',purple:'Tím',pink:'Hồng'};
 const ROLES={'':'Chưa đặt',prefix:'Tiền tố',root:'Từ gốc',suffix:'Hậu tố',link:'Âm nối'};
+const POS=['noun','verb','adjective','adverb','pronoun','preposition','conjunction','determiner','interjection','phrase'];
 const IPA=[...'ˈˌː','iː',...'ɪeæ','ɑː',...'ɒ','ɔː',...'ʊ','uː',...'ʌ','ɜː',...'ə','eɪ','aɪ','ɔɪ','aʊ','əʊ','oʊ','ɪə','eə','ʊə',...'θðʃʒ','tʃ','dʒ',...'ŋjɹɡ'];
 const $=id=>document.getElementById(id);
 const chars=s=>Array.from(s);
@@ -153,10 +173,13 @@ function normalize(c){
     .map(p=>({at:p.at,role:Object.hasOwn(ROLES,p.role)?p.role:'',note:clean(p.note)})).sort((a,b)=>a.at-b.at);
   if(!parts.length||parts[0].at)parts.unshift({at:0,role:'',note:''});
   return {id:String(c.id||crypto.randomUUID?.()||Date.now()+'-'+Math.random()),word,
-    ipa:cleanIpa(c.ipa),meaning:clean(c.meaning),example:clean(c.example),
+    ipa:cleanIpa(c.ipa),meaning:clean(c.meaning),example:clean(c.example),pos:cleanPos(c.pos),
     colors:Array.from({length:n},(_,i)=>Object.hasOwn(COLORS,c.colors?.[i])?c.colors[i]:null),parts,
     box:Number.isInteger(c.box)?Math.min(5,Math.max(0,c.box)):0,due:Number.isFinite(c.due)?c.due:0};
 }
+// Keep the given order: the class that fits the meaning comes first.
+function cleanPos(a){return Array.isArray(a)?[...new Set(a)].filter(k=>POS.includes(k)):[];}
+const posView=c=>c.pos.length>0&&h('div',{class:'pos'},c.pos.map(k=>h('span',{class:'p-'+k},k)));
 function cleanIpa(s){return clean(s).replace(/^[\/\[]+|[\/\]]+$/g,'').trim();}
 let cards=[], broken=false;
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'[]');cards=raw.map(normalize).filter(Boolean);}
@@ -188,10 +211,10 @@ function speak(word){
 }
 function renderCards(){
   const q=clean($('search').value).toLowerCase();
-  const list=cards.filter(c=>(c.word+' '+c.meaning).toLowerCase().includes(q));
+  const list=cards.filter(c=>(c.word+' '+c.meaning).toLowerCase().includes(q)||c.pos.includes(q));
   $('count').textContent=cards.length?`${cards.length} từ, ${cards.filter(c=>c.due<=Date.now()).length} từ cần ôn`:'';
   $('grid').replaceChildren(...list.map(c=>h('article',{class:'card'},
-    wordView(c),c.ipa&&h('div',{class:'ipa'},`/${c.ipa}/`),c.meaning&&h('div',{},c.meaning),partsView(c),
+    wordView(c),c.ipa&&h('div',{class:'ipa'},`/${c.ipa}/`),posView(c),c.meaning&&h('div',{},c.meaning),partsView(c),
     c.example&&h('div',{class:'mute small'},c.example),
     h('div',{class:'row foot'},h('span',{class:'mute small'},`Mức nhớ ${c.box}/5`),h('span',{class:'spacer'}),
       h('button',{class:'quiet','aria-label':'Nghe '+c.word,onclick:()=>speak(c.word)},'Nghe'),
@@ -202,19 +225,19 @@ function renderCards(){
 function addSamples(){
   const paint=(w,m)=>chars(w).map((_,i)=>m[i]);
   cards.push(...[
-    {word:'unbelievable',ipa:'ˌʌnbɪˈliːvəbəl',meaning:'không thể tin được',example:'The view was unbelievable.',colors:paint('unbelievable',{5:'red',6:'red'}),parts:[{at:0,role:'prefix',note:'không'},{at:2,role:'root',note:'believe, bỏ e'},{at:8,role:'suffix',note:'có thể'}]},
-    {word:'receive',ipa:'rɪˈsiːv',meaning:'nhận',example:'Did you receive my letter?',colors:paint('receive',{3:'red',4:'red'}),parts:[{at:0,role:'prefix',note:'lại'},{at:2,role:'root',note:'cầm, lấy'}]},
-    {word:'psychology',ipa:'saɪˈkɒlədʒi',meaning:'tâm lý học',example:'She studies psychology.',colors:paint('psychology',{0:'orange',4:'orange'}),parts:[{at:0,role:'root',note:'tâm trí'},{at:5,role:'link',note:''},{at:6,role:'suffix',note:'ngành học'}]}
+    {word:'unbelievable',pos:['adjective'],ipa:'ˌʌnbɪˈliːvəbəl',meaning:'không thể tin được',example:'The view was unbelievable.',colors:paint('unbelievable',{5:'red',6:'red'}),parts:[{at:0,role:'prefix',note:'không'},{at:2,role:'root',note:'believe, bỏ e'},{at:8,role:'suffix',note:'có thể'}]},
+    {word:'receive',pos:['verb'],ipa:'rɪˈsiːv',meaning:'nhận',example:'Did you receive my letter?',colors:paint('receive',{3:'red',4:'red'}),parts:[{at:0,role:'prefix',note:'lại'},{at:2,role:'root',note:'cầm, lấy'}]},
+    {word:'psychology',pos:['noun'],ipa:'saɪˈkɒlədʒi',meaning:'tâm lý học',example:'She studies psychology.',colors:paint('psychology',{0:'orange',4:'orange'}),parts:[{at:0,role:'root',note:'tâm trí'},{at:5,role:'link',note:''},{at:6,role:'suffix',note:'ngành học'}]}
   ].map(normalize));save();renderCards();
 }
 
 /* ---- editor ---- */
 let draft,brush='red',dirty=false,painting=false;
 function openEditor(c){
-  draft=c?structuredClone(c):{word:'',colors:[],parts:[{at:0,role:'',note:''}]};
-  dirty=false;$('dlg-title').textContent=c?'Sửa thẻ':'Thêm từ mới';$('del').hidden=!c;
+  draft=c?structuredClone(c):{word:'',pos:[],colors:[],parts:[{at:0,role:'',note:''}]};
+  stopAI();aiStatus(AI_HINT);dirty=false;$('dlg-title').textContent=c?'Sửa thẻ':'Thêm từ mới';$('del').hidden=!c;
   $('f-word').value=draft.word;for(const k of ['ipa','meaning','example'])$('f-'+k).value=draft[k]||'';
-  renderEditor();$('dlg').showModal();$('f-word').focus();
+  renderPos();renderEditor();$('dlg').showModal();$('f-word').focus();
 }
 // Keep colours and splits on the unchanged start and end of the word.
 function changeWord(next){
@@ -239,6 +262,10 @@ function renderEditor(){
     out.push(h('button',{type:'button',class:'ltr '+(draft.colors[i]||''),'data-i':i},ch===' '?'\u00a0':ch));
   });
   $('letters').replaceChildren(...out);renderParts();
+}
+function renderPos(){
+  $('pos').replaceChildren(...POS.map(k=>h('button',{type:'button',class:'p-'+k,'aria-pressed':String(draft.pos.includes(k)),onclick:e=>{
+    dirty=true;const on=!draft.pos.includes(k);draft.pos=on?[...draft.pos,k]:draft.pos.filter(x=>x!==k);e.currentTarget.setAttribute('aria-pressed',String(on));}},k)));
 }
 function renderParts(){
   $('partrows').replaceChildren(...slices(draft).map((p,i)=>h('div',{class:'partrow'},h('b',{},p.text),
@@ -293,6 +320,7 @@ function applyAI(card,word){
   if(draft.word!==word){$('f-word').value=word;$('f-word').setCustomValidity('');changeWord(word);}
   const filled=[],names={ipa:'IPA',meaning:'nghĩa',example:'câu ví dụ'};
   for(const k in names){const v=k==='ipa'?cleanIpa(card.ipa):clean(card[k]);if(v&&!clean($('f-'+k).value)){$('f-'+k).value=v;filled.push(names[k]);}}
+  const pos=cleanPos(card.pos);if(pos.length&&!draft.pos.length){draft.pos=pos;renderPos();filled.push('từ loại');}
   const colors=[],parts=[];let joined='';
   for(const p of card.parts){
     const text=p.pieces.map(x=>x.text).join('').normalize('NFC');if(!text)continue;
@@ -325,7 +353,8 @@ $('ai-fill').onclick=async()=>{
 };
 // An answer for the old word must not land on a new one.
 $('f-word').addEventListener('input',()=>{stopAI();aiStatus(AI_HINT);});
-$('dlg').addEventListener('close',()=>{stopAI();aiStatus(AI_HINT);});
+// The close event arrives late: ignore it if the editor is already open for another card.
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open){stopAI();aiStatus(AI_HINT);}});
 
 /* ---- practice ---- */
 let S=null,setup={mode:'spell',scope:'due'};
@@ -403,6 +432,7 @@ function ask(){
   $('v-practice').replaceChildren(h('form',{class:'practice',onsubmit:submit},
     h('div',{class:'row'},h('span',{class:'mute small'},`Đã đúng ${S.done}/${S.total}`),h('span',{class:'spacer'}),h('button',{type:'button',class:'quiet',onclick:renderSetup},'Dừng')),
     ipaMode?wordView(c):h('div',{class:'q'},c.meaning||'Nghe và viết lại từ'),
+    posView(c),
     ipaMode?c.meaning&&h('div',{class:'mute'},c.meaning):masked&&h('div',{class:'mute'},masked),
     input,ipaMode&&h('div',{class:'keys'},ipaKeys(input)),hint,
     h('div',{class:'row'},btn,h('button',{type:'button',onclick:()=>{speak(c.word);input.focus();}},'Nghe'),
